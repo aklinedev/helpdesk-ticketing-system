@@ -1,256 +1,147 @@
 # Help Desk Ticketing System
 
-A full-stack help desk ticket management application built with **Spring Boot, PostgreSQL, React, and TypeScript**.
+A full-stack help desk and ticket management application built with **Java, Spring Boot, PostgreSQL, React, and TypeScript**.
 
-The project is designed to model a real-world IT support workflow while providing hands-on experience with backend architecture, REST APIs, database persistence, automated testing, frontend API integration, and application design.
+The application models an IT support workflow where tickets can be created, tracked, updated, and resolved through a REST API and React interface. The backend enforces ticket lifecycle rules, validates requests, and provides centralized error handling. Recent development has introduced a user-management domain with password hashing, account validation, and automated service tests.
 
-The application currently supports creating, retrieving, updating, and deleting help desk tickets with validation, ticket lifecycle rules, error handling, API documentation, and a React frontend that retrieves and displays ticket data from the backend.
-
----
+**Development status:** Ticket management is implemented across the backend and frontend. The user-management service is implemented; account endpoints, authentication, and authorization are the next development milestone.
 
 ## Features
 
 ### Ticket Management
 
-- Create help desk tickets
-- Retrieve all tickets
-- Retrieve an individual ticket by ID
-- Partially update tickets
-- Delete tickets
-- Track ticket priority and status
-- Track creation, update, and resolution timestamps
+- Create, retrieve, partially update, and delete tickets through the REST API.
+- Create, view, edit, and delete tickets through the React interface.
+- Track priorities: `LOW`, `MEDIUM`, `HIGH`, and `URGENT`.
+- Track statuses: `OPEN`, `IN_PROGRESS`, `RESOLVED`, and `CLOSED`.
+- Record creation, modification, and resolution timestamps.
+- Enforce valid status transitions and prevent modification of closed tickets.
+- Clear the resolution timestamp when a resolved ticket returns to progress.
+- Persist tickets in PostgreSQL using Spring Data JPA and Hibernate.
 
-### Ticket Lifecycle
+### User Management (Backend Service)
 
-Tickets support the following statuses:
+- Create user accounts with unique usernames and email addresses.
+- Retrieve users by ID or email address.
+- Partially update usernames, email addresses, first names, and last names.
+- Skip redundant uniqueness queries when a username or email is unchanged.
+- Define `USER`, `TECHNICIAN`, and `ADMIN` roles, with new accounts defaulting to `USER`.
+- Hash passwords using Spring Security's `PasswordEncoder` with BCrypt.
+- Verify the current password before allowing a password change.
+- Apply shared password validation during account creation and password changes, including BCrypt's 72-byte UTF-8 limit.
+- Use transactional service methods for profile and password updates.
+- Reject duplicate accounts, invalid passwords, missing users, and empty update requests through custom exceptions.
 
-- `OPEN`
-- `IN_PROGRESS`
-- `RESOLVED`
-- `CLOSED`
-
-Status transitions are validated by the backend.
-
-Additional business rules include:
-
-- Closed tickets cannot be modified
-- Invalid status transitions are rejected
-- `resolvedAt` is recorded when a ticket is resolved
-- `resolvedAt` is cleared if a resolved ticket is moved back into progress
-- Resolution timestamps remain preserved when appropriate
-
-### Validation
-
-Incoming ticket requests are validated before being processed.
-
-Examples include:
-
-- Required ticket titles
-- Required descriptions
-- Required priorities
-- Maximum field lengths
-- Rejection of blank values
-- Rejection of update requests containing no fields
-
-### Error Handling
-
-The backend provides centralized exception handling with meaningful HTTP status codes.
-
-Examples include:
-
-- `400 Bad Request` — invalid request or validation failure
-- `403 Forbidden` — attempted modification of a closed ticket
-- `404 Not Found` — ticket does not exist
-- `409 Conflict` — invalid ticket status transition
-- `500 Internal Server Error` — unexpected server error
-
-The React frontend converts backend error responses into a reusable `ApiError` model for consistent error handling.
-
----
-
-## Tech Stack
-
-### Backend
-
-- Java 21
-- Spring Boot
-- Spring Web MVC
-- Spring Data JPA
-- Jakarta Validation
-- PostgreSQL
-- Maven
-- Hibernate
+User functionality currently exists at the service and persistence layers. User-facing REST endpoints, account ownership checks, role management, and authentication are not yet complete.
 
 ### Frontend
 
-- React
-- TypeScript
-- Vite
-- Fetch API
-- Custom React hooks
+- React components for ticket listing, creation, editing, and deletion confirmation.
+- Reusable ticket form supporting creation and partial updates.
+- Typed API requests, responses, and ticket models.
+- Custom React hook for ticket loading, refresh, and error state management.
+- Generic Fetch API client for JSON responses, network failures, backend errors, and `204 No Content` responses.
+- Consistent frontend error handling through a reusable `ApiError` class.
+- Vite development proxy for communication with the backend.
 
-### Testing
+## Tech Stack
 
-- JUnit
-- Mockito
-- MockMvc
-- AssertJ
-- H2 test database
-
-### API Documentation
-
-- OpenAPI
-- Swagger UI
-- Springdoc
-
----
+| Layer | Technologies |
+| --- | --- |
+| Backend | Java 21, Spring Boot, Spring Web MVC, Spring Data JPA, Hibernate |
+| Security foundation | Spring Security, BCrypt |
+| Database | PostgreSQL |
+| Validation | Jakarta Bean Validation, service-level business rules |
+| Frontend | React, TypeScript, Vite, Fetch API, CSS |
+| Testing | JUnit, Mockito, MockMvc, AssertJ, H2 |
+| API documentation | Springdoc OpenAPI, Swagger UI |
+| Build tools | Maven Wrapper, npm |
 
 ## Architecture
 
-The backend follows a layered architecture:
+The application is organized as a single Spring Boot backend with a separate React frontend. Backend packages are grouped by feature, with layers separating HTTP request handling, business rules, persistence, and data mapping.
 
-```text
-HTTP Request
-     ↓
-Controller
-     ↓
-Request DTO
-     ↓
-Service
-     ↓
-Repository
-     ↓
-PostgreSQL
+```mermaid
+flowchart TD
+    A[React / TypeScript] --> B[Frontend API Client]
+    B -->|HTTP / JSON| C[REST Controllers]
+    C --> D[Services]
+    D --> E[Spring Data JPA Repositories]
+    E --> F[(PostgreSQL)]
+    D --> G[DTOs and Mappers]
+    G --> C
 ```
 
-Responses travel back through:
+The diagram shows the existing ticket API architecture. The user domain currently has model, repository, and service layers; its API and authentication layers are being developed next.
+
+### Backend Responsibilities
+
+| Layer | Responsibility |
+| --- | --- |
+| Controllers | Handle HTTP requests and responses |
+| DTOs | Define and validate API request and response models |
+| Services | Enforce business rules and coordinate operations |
+| Repositories | Handle database access |
+| Models | Represent persistent domain entities and domain state |
+| Mappers | Convert between entities and response models |
+| Exception handling | Translate application failures into appropriate API responses |
+
+### Project Structure
 
 ```text
-Entity
-  ↓
-Mapper
-  ↓
-Response DTO
-  ↓
-Controller
-  ↓
-JSON Response
-```
-
-The frontend adds another layer on top of the REST API:
-
-```text
-React Components
-      ↓
-Custom Hooks
-      ↓
-Ticket API Layer
-      ↓
-Generic API Client
-      ↓
-HTTP / JSON
-      ↓
-Spring Boot REST API
-      ↓
-PostgreSQL
-```
-
-This separation keeps HTTP behavior, ticket-specific API operations, React state management, UI rendering, and backend business logic independent from one another.
-
----
-
-## Frontend Structure
-
-The frontend currently uses the following organization:
-
-```text
-frontend/src/
-│
-├── api/
-│   ├── api-error.ts
-│   ├── client.ts
-│   └── tickets.ts
-│
-├── components/
-│   ├── TicketCard.tsx
-│   └── TicketList.tsx
-│
-├── hooks/
-│   └── use-tickets.ts
-│
-├── types/
-│   ├── requests/
-│   │   ├── create-ticket.ts
-│   │   └── update-ticket.ts
-│   │
-│   ├── responses/
-│   │   └── error-response.ts
-│   │
-│   └── ticket.ts
-│
-├── App.tsx
-├── main.tsx
-└── index.css
+helpdesk-ticketing-system/
+├── frontend/                       # React application
+├── src/
+│   ├── main/
+│   │   ├── java/com/anthonyk/Helpdesk/
+│   │   │   ├── ticket/            # Ticket domain and API
+│   │   │   ├── user/              # User model, repository, and service
+│   │   │   ├── security/          # Password encoder configuration
+│   │   │   ├── exception/         # Shared exceptions and error handling
+│   │   │   └── docs/              # API documentation annotations
+│   │   └── resources/             # Application configuration
+│   └── test/                      # Backend tests
+├── pom.xml
+├── mvnw
+├── mvnw.cmd
+└── README.md
 ```
 
 ### Frontend Data Flow
 
 ```text
-TicketList
-    ↓
-useTickets()
-    ↓
-getTickets()
-    ↓
-apiRequest<T>()
-    ↓
+React pages and components
+          ↓
+Custom hooks / event handlers
+          ↓
+Typed ticket API functions
+          ↓
+Generic API client (Fetch)
+          ↓
 Vite development proxy
-    ↓
-Spring Boot
+          ↓
+Spring Boot REST API
+          ↓
+PostgreSQL
 ```
 
-The generic API client handles:
-
-- JSON requests and responses
-- HTTP failures
-- Backend error responses
-- Network failures
-- `204 No Content` responses
-- Conversion of API errors into `ApiError` objects
-
----
+The API client handles transport and error conversion, while React components manage user interaction and presentation.
 
 ## REST API
 
-Base path:
+The implemented ticket endpoints use the base path `/api/tickets`.
 
-```text
-/api/tickets
-```
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/tickets` | Retrieve all tickets |
+| GET | `/api/tickets/{id}` | Retrieve one ticket |
+| POST | `/api/tickets` | Create a ticket |
+| PATCH | `/api/tickets/{id}` | Update supplied ticket fields |
+| DELETE | `/api/tickets/{id}` | Delete a ticket |
 
-### Get All Tickets
+### Create a Ticket
 
-```http
-GET /api/tickets
-```
-
-Returns all help desk tickets.
-
-### Get Ticket by ID
-
-```http
-GET /api/tickets/{id}
-```
-
-Returns a single ticket using its unique ID.
-
-### Create Ticket
-
-```http
-POST /api/tickets
-```
-
-Example request:
+`POST /api/tickets`
 
 ```json
 {
@@ -260,19 +151,11 @@ Example request:
 }
 ```
 
-New tickets are automatically initialized with the `OPEN` status.
+New tickets are initialized with the `OPEN` status.
 
-### Update Ticket
+### Update a Ticket
 
-```http
-PATCH /api/tickets/{id}
-```
-
-Updates one or more ticket fields.
-
-Fields omitted from the request remain unchanged.
-
-Example:
+`PATCH /api/tickets/{id}`
 
 ```json
 {
@@ -280,21 +163,9 @@ Example:
 }
 ```
 
-### Delete Ticket
+Only supplied fields are updated. Status changes must comply with the ticket lifecycle rules.
 
-```http
-DELETE /api/tickets/{id}
-```
-
-Successfully deleted tickets return:
-
-```text
-204 No Content
-```
-
----
-
-## Example Ticket Response
+### Example Ticket Response
 
 ```json
 {
@@ -309,207 +180,186 @@ Successfully deleted tickets return:
 }
 ```
 
----
+Successful deletion returns `204 No Content`.
+
+### Validation and Error Handling
+
+Ticket requests use DTO validation and service-level rules to reject missing or blank required values, invalid field lengths, empty updates, and disallowed lifecycle transitions.
+
+| HTTP status | Example |
+| --- | --- |
+| `400 Bad Request` | Invalid request or validation failure |
+| `403 Forbidden` | Attempt to modify a closed ticket |
+| `404 Not Found` | Ticket does not exist |
+| `409 Conflict` | Invalid ticket status transition |
+| `500 Internal Server Error` | Unexpected server failure |
+
+User-specific exception mappings will be integrated when the user API is implemented.
 
 ## API Documentation
 
-When the Spring Boot application is running, interactive API documentation is available through Swagger UI:
+With the backend running, the API documentation is available at:
 
-```text
-http://localhost:8080/swagger-ui/index.html
-```
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI specification: `http://localhost:8080/v3/api-docs`
 
-The generated OpenAPI specification is available at:
+Documentation includes ticket endpoint descriptions, request and response schemas, and HTTP response codes. Access may be restricted by the current Spring Security configuration while authentication is under development.
 
-```text
-http://localhost:8080/v3/api-docs
-```
+## Getting Started
 
-Swagger documentation includes endpoint descriptions, HTTP response codes, parameters, request models, and response models.
-
----
-
-## Running the Backend
-
-### Requirements
+### Prerequisites
 
 - Java 21
 - PostgreSQL
-- Maven or the included Maven Wrapper
+- Node.js and npm (compatible with the frontend's Vite version)
+- Git
 
-Configure the PostgreSQL connection in:
+The repository includes the Maven Wrapper, so a separate Maven installation is not required.
 
-```text
-src/main/resources/application.properties
-```
-
-Sensitive values such as the database password should be supplied through environment variables rather than committed to source control.
-
-Start the backend using the Maven Wrapper:
+### 1. Clone the Repository
 
 ```bash
-./mvnw spring-boot:run
+git clone https://github.com/aklinedev/helpdesk-ticketing-system.git
+cd helpdesk-ticketing-system
 ```
 
-On Windows:
+### 2. Configure PostgreSQL
+
+Create a local PostgreSQL database and configure the connection in `src/main/resources/application.properties`.
+
+Provide the database password through the configured `DB_PASSWORD` environment variable rather than committing credentials to Git.
+
+PowerShell:
+
+```powershell
+$env:DB_PASSWORD = "your-local-database-password"
+```
+
+macOS / Linux:
+
+```bash
+export DB_PASSWORD="your-local-database-password"
+```
+
+Ensure the configured database name, username, and port match your local PostgreSQL installation.
+
+### 3. Start the Backend
+
+Windows:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend runs by default at:
-
-```text
-http://localhost:8080
-```
-
----
-
-## Running the Frontend
-
-Navigate to:
-
-```text
-frontend/
-```
-
-Install dependencies:
+macOS / Linux:
 
 ```bash
+./mvnw spring-boot:run
+```
+
+Default backend address: `http://localhost:8080`.
+
+### 4. Start the Frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
 npm install
-```
-
-Start the Vite development server:
-
-```bash
 npm run dev
 ```
 
-The frontend runs by default at:
+Default frontend address: `http://localhost:5173`.
 
-```text
-http://localhost:5173
-```
+Vite forwards `/api` requests to the Spring Boot backend. Both applications must be running to use the ticket interface.
 
-During development, Vite proxies requests beginning with `/api` to the Spring Boot backend running on port `8080`.
-
-Both the backend and frontend should be running when using the full application.
-
----
+**Development note:** Spring Security has been introduced for password management, but application-specific authentication and authorization are still in development. Default security behavior may restrict API requests or Swagger access until the security configuration is completed. This project is not yet intended for production deployment.
 
 ## Testing
 
-The backend includes automated tests for multiple application layers.
+The backend uses JUnit and Mockito for isolated unit tests, MockMvc for controller tests, and H2 for persistence testing.
 
-Current coverage includes:
+### Ticket Tests
 
-- Service CRUD behavior
-- Ticket status transitions
-- Closed-ticket immutability
-- Resolution timestamp behavior
-- DTO validation
-- JPA lifecycle behavior
-- Entity mapping
-- Controller responses
-- Invalid request handling
-- Missing tickets
-- Malformed JSON
-- Invalid enum values
-- Unexpected server errors
+- Ticket CRUD operations and missing-ticket behavior.
+- Status transitions and closed-ticket immutability.
+- Resolution timestamps and JPA lifecycle behavior.
+- DTO validation, entity mapping, and controller responses.
+- Invalid requests, malformed JSON, invalid enum values, and error handling.
 
-Tests use mocked dependencies where appropriate and H2 for isolated persistence testing.
+### User Service Tests
 
-Run the backend test suite with:
+- Account creation, default roles, and duplicate username/email rejection.
+- Password encoding and storage of the encoder's returned hash.
+- Password complexity, minimum length, and UTF-8 byte-limit validation.
+- Retrieval by ID and email, including missing-user scenarios.
+- Full and partial profile updates and preservation of unspecified fields.
+- Unchanged usernames and emails without unnecessary uniqueness queries.
+- Current password verification, successful password changes, and rejection of invalid new passwords.
+- Verification that failed password operations do not encode or persist changes.
 
-```bash
-./mvnw test
-```
+Parameterized JUnit tests use `@ValueSource`, `@NullAndEmptySource`, `@MethodSource`, and `@CsvSource` to exercise multiple inputs and boundary cases without duplicating test logic. Mockito argument captors and interaction verification are used to check service behavior and persistence requests.
 
-On Windows:
+### Run Tests
+
+Windows:
 
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd clean test
 ```
 
----
+macOS / Linux:
 
-## Current Development Status
+```bash
+./mvnw clean test
+```
 
-### Completed
+Run the user service tests independently on Windows:
 
-- Spring Boot REST API
-- PostgreSQL persistence
-- Ticket CRUD operations
-- DTO request/response architecture
-- Input validation
-- Ticket lifecycle rules
-- Closed-ticket immutability
-- Resolution timestamps
-- Centralized exception handling
-- Automated backend tests
-- Swagger/OpenAPI documentation
-- React + TypeScript frontend initialization
-- Generic frontend API client
-- Typed ticket API operations
-- React ticket-loading hook
-- Backend-to-frontend API integration
-- Displaying database tickets in React
+```powershell
+.\mvnw.cmd "-Dtest=UserServiceTest" test
+```
 
-### In Progress
+Maven Surefire is configured to load Mockito as a JVM agent at test startup, rather than relying on dynamic agent attachment.
 
-- Frontend layout and styling
-- Improved ticket presentation
-- Loading, empty, and error states
-- Ticket creation interface
-- Ticket editing controls
-- Status-change controls
-- Delete-ticket interface
+Transaction rollback, database-level concurrency, and authentication/authorization behavior require additional integration testing as the user domain develops.
+
+## Development Roadmap
+
+### Implemented
+
+- [x] Ticket REST API and PostgreSQL persistence
+- [x] Ticket lifecycle rules, validation, and error handling
+- [x] Swagger / OpenAPI documentation
+- [x] React ticket CRUD interface and typed API integration
+- [x] User entity, role model, and repository
+- [x] Core user service and BCrypt password management
+- [x] Transactional profile and password updates
+- [x] Ticket and user service test coverage
+
+### In Progress / Next
+
+- [ ] User request and response DTOs, validation, and mapping
+- [ ] User API and centralized user exception handling
+- [ ] Spring Security authentication and session management
+- [ ] Role-based authorization and account ownership checks
+- [ ] Initial administrator provisioning and administrator protection
+- [ ] Authorized user listing, role changes, and account deletion
+- [ ] User authentication and authorization tests
 
 ### Planned
 
-- User accounts
-- Technician assignment
-- Authentication
-- Spring Security
-- Role-based authorization
-- `USER`, `TECHNICIAN`, and `ADMIN` roles
-- Ticket ownership
-- Search and filtering
-- Pagination
-- Ticket comments/history
-- Dashboard metrics
-- Docker
-- CI/CD
-- Deployment
-
----
+- [ ] Ticket ownership and technician assignment
+- [ ] Login and account management interfaces
+- [ ] Ticket search, filtering, and pagination
+- [ ] Ticket comments and history
+- [ ] Dashboard metrics
+- [ ] Docker-based setup
+- [ ] CI/CD with GitHub Actions
+- [ ] Deployment and live demonstration
 
 ## Project Goals
 
-This project is being developed as a portfolio project and learning environment for building production-style full-stack software.
+This portfolio project is intended to develop practical experience building and maintaining a full-stack application, with an emphasis on backend architecture, REST API design, relational database modeling, business-rule enforcement, automated testing, and application security.
 
-Major areas of focus include:
-
-- REST API design
-- Layered backend architecture
-- Object-oriented programming
-- Database persistence
-- Business-rule enforcement
-- Automated testing
-- Error handling
-- API documentation
-- Type-safe frontend development
-- React state management
-- Frontend/backend integration
-- Authentication and authorization
-- Software architecture and maintainability
-
----
-
-## Repository
-
-GitHub:
-
-```text
-https://github.com/aklinedev/helpdesk-ticketing-system
-```
+Development is incremental, with new features introduced alongside validation, tests, and refactoring as the application evolves.
