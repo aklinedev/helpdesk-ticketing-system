@@ -16,7 +16,7 @@ public record CreateUserRequestDTO(
 
         @NotBlank(message = "Last name must not be blank") @Size(max = 100, message = "Last name must be 100 characters or fewer") String lastName) {
 
-            // Override the default toString to prevent password exposure.
+    // Override the default toString to prevent password exposure.
     @Override
     public String toString() {
         return "CreateUserRequestDTO[userName=%s, email=%s, password=****, firstName=%s, lastName=%s]"

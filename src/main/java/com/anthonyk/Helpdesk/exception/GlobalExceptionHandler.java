@@ -8,92 +8,127 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.anthonyk.Helpdesk.ticket.dto.ErrorResponseDTO;
+import com.anthonyk.Helpdesk.exception.dto.ErrorResponseDTO;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Handle specific exception's
+    // Helper
+
+    private ResponseEntity<ErrorResponseDTO> buildErrorResponse(
+            HttpStatus status, String message) {
+
+        ErrorResponseDTO errorResponse = new ErrorResponseDTO(status.value(), message);
+
+        return new ResponseEntity<>(errorResponse, status);
+    }
+
+    // Ticket
 
     @ExceptionHandler(InvalidTicketUpdateException.class)
     public ResponseEntity<ErrorResponseDTO> handleTicketUpdateException(
-            InvalidTicketUpdateException invalidTicketUpdateException) {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.BAD_REQUEST.value(),
-                invalidTicketUpdateException.getMessage());
+            InvalidTicketUpdateException exception) {
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 
     @ExceptionHandler(TicketNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleTicketNotFoundException(
-            TicketNotFoundException ticketNotFoundException) {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.NOT_FOUND.value(),
-                ticketNotFoundException.getMessage());
+            TicketNotFoundException exception) {
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponseDTO> handleValidationExceptions(
-            MethodArgumentNotValidException methodArgumentNotValidException) {
-
-        FieldError fieldError = methodArgumentNotValidException.getFieldError();
-        String message;
-        if (fieldError == null) {
-            message = "Validation failed";
-        } else {
-            message = fieldError.getDefaultMessage();
-        }
-
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.BAD_REQUEST.value(),
-                message);
-
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponseDTO> handleInvalidInput() {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.BAD_REQUEST.value(),
-                "Request contains invalid or malformed data");
-
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
     @ExceptionHandler(InvalidTicketStatusTransitionException.class)
     public ResponseEntity<ErrorResponseDTO> handleInvalidTicketStatusTransitionException(
-            InvalidTicketStatusTransitionException invalidTicketStatusTransitionException) {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.CONFLICT.value(),
-                invalidTicketStatusTransitionException.getMessage());
+            InvalidTicketStatusTransitionException exception) {
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        return buildErrorResponse(
+                HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(TicketImmutableException.class)
     public ResponseEntity<ErrorResponseDTO> handleTicketImmutableException(
-            TicketImmutableException ticketImmutableException) {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.FORBIDDEN.value(),
-                ticketImmutableException.getMessage());
+            TicketImmutableException exception) {
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+        return buildErrorResponse(
+                HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
-    // Handle all other exceptions
+    // General
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponseDTO> handleValidationExceptions(
+            MethodArgumentNotValidException exception) {
+
+        FieldError fieldError = exception.getFieldError();
+
+        String message = fieldError == null
+                ? "Validation failed"
+                : fieldError.getDefaultMessage();
+
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, message);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidInput() {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Request contains invalid or malformed data");
+    }
+
+    // User
+
+    @ExceptionHandler(DuplicateUserException.class)
+    public ResponseEntity<ErrorResponseDTO> handleDuplicateUserException(
+            DuplicateUserException exception) {
+
+        return buildErrorResponse(
+                HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidPasswordException(
+            InvalidPasswordException exception) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidRoleChangeException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidRoleChangeException(
+            InvalidRoleChangeException exception) {
+
+        return buildErrorResponse(
+                HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidUserUpdateException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidUserUpdateException(
+            InvalidUserUpdateException exception) {
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleUserNotFoundException(
+            UserNotFoundException exception) {
+
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    // Global unexpected error
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDTO> handleGeneralException() {
-        ErrorResponseDTO errorResponse = new ErrorResponseDTO(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected error occurred");
-
-        return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
-
-
-
 }

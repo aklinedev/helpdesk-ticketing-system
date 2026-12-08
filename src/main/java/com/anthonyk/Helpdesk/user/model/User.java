@@ -9,18 +9,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-@Entity 
+@Entity
 @Table(name = "users")
 public class User {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 30)
     private String userName;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 200)
     private String email;
 
     @Column(nullable = false)
@@ -29,16 +29,17 @@ public class User {
     @Column(nullable = false)
     private String firstName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String lastName;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private Role role;
 
     protected User() {
 
     }
+
     public User(String userName, String email, String passwordHash, String firstName, String lastName) {
         this.userName = userName;
         this.email = email;
@@ -51,7 +52,7 @@ public class User {
     public void setUserName(String userName) {
         this.userName = userName;
     }
-    
+
     public void setEmail(String email) {
         this.email = email;
     }
@@ -63,7 +64,7 @@ public class User {
     public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
-    
+
     public void setLastName(String lastName) {
         this.lastName = lastName;
     }

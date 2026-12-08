@@ -52,7 +52,7 @@ public class UserServiceTest {
         @InjectMocks
         private UserService userService;
 
-        // Create user tests =======================================================
+        // Create user tests 
 
         @Test
         void createUser_shouldSaveUser() {
@@ -190,7 +190,7 @@ public class UserServiceTest {
                 verify(userRepository).save(any(User.class));
         }
 
-        // Update user tests =======================================================
+        // Update user tests 
 
         @Test
         void updateUserInfo_shouldUpdateAllFields() {
@@ -345,7 +345,7 @@ public class UserServiceTest {
                 verify(userRepository, never()).save(any(User.class));
         }
 
-        // User retrieval tests =====================================================
+        // User retrieval tests 
 
         @Test
         void getUserById_shouldReturnUser() {
@@ -399,7 +399,7 @@ public class UserServiceTest {
                 verify(userRepository).findByEmail("email");
         }
 
-        // User password changing tests =====================================
+        // User password changing tests 
 
         @Test
         void changeUserPassword_shouldUpdatePassword() {
