@@ -77,7 +77,7 @@ class CustomUserDetailsServiceTest {
                     assertThat(principal.getId()).isEqualTo(1L);
 
                     assertThat(principal.getUsername())
-                            .isEqualTo("test@mail.com");
+                            .isEqualTo("test@mail.com"); 
 
                     assertThat(principal.getPassword())
                             .isEqualTo("mockedPasswordHash");
